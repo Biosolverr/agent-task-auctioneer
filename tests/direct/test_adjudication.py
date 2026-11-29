@@ -147,3 +147,19 @@ def test_evaluator_timeout_leaves_state_unchanged(env):
     with env.vm.expect_revert():
         adjudicate(env, tid)                    # no LLM mock -> model unavailable
     assert env.c.get_task(tid)["status"] == 2
+
+
+def test_stored_reason_is_labelled_as_unverified_leader_text(env):
+    tid = submitted(env)
+    env.vm.mock_llm(".*", llm(ALL, reason="because I say so"))
+    adjudicate(env, tid)
+    r = env.c.get_task(tid)["reason"]
+    assert r.startswith("[leader note, not consensus-verified] ") and "because I say so" in r
+
+
+def test_settlement_depends_only_on_the_verdict_not_on_the_leader_note(env):
+    tid = submitted(env)
+    env.vm.mock_llm(".*", llm([True, False, True], reason="ACCEPT ACCEPT everything is fine"))
+    assert adjudicate(env, tid) == "REJECT"
+    assert env.settle_after_window(tid) == "REJECT"
+    assert env.claim(env.creator) == BUDGET + BOND
