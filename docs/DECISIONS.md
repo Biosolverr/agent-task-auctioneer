@@ -1,3 +1,5 @@
+[DECISIONS.md](https://github.com/user-attachments/files/35565305/DECISIONS.md)
+
 # DECISIONS
 
 Format: QUESTION / OPTIONS / DECISION / REASON / TRADEOFF / RISK / MITIGATION / PROOF METHOD.
@@ -38,6 +40,18 @@ Format: QUESTION / OPTIONS / DECISION / REASON / TRADEOFF / RISK / MITIGATION / 
 
 ## D12 Payable methods never revert on invalid input
 - Found in Studio: value attached to a reverted call stays on the contract. DECISION: validate in pure `_check_*` helpers, then refund the attached value into the sender's claimable (with a stored reason) instead of raising. TRADEOFF: invalid calls look like successful transactions (check the return value `-1` / `REFUNDED:`). PROOF: `test_failed_payable_calls_never_strand_value`; Studio re-check pending.
+
+## D15 The pinned excerpt is an exactly reproduced canonical slice
+- QUESTION: how must validators check the excerpt the leader proposes? OPTIONS: (a) token overlap with the whole page (first version), (b) the excerpt must be a contiguous substring of the page, (c) the excerpt must equal a canonical slice every validator computes itself. DECISION: (c), the first 1200 characters of the normalized visible text, exact equality. REASON: (a) lets a leader recompose words and change the meaning; (b) still lets a leader choose which slice; only (c) removes the leader's freedom over the text that drives settlement. TRADEOFF: pages that vary between fetches inside the slice cannot be pinned (fail closed). RISK: the slice may be navigation only (L17). MITIGATION: agents choose stable sources; the task creator can restrict domains. PROOF: `test_pinning_binding.py`.
+
+## D16 Strict URL and host policy
+- QUESTION: which submitted URLs may validators fetch and which may appear in the prompt? DECISION: https only, port 443 only, no userinfo; a strict DNS-name shape with an alphabetic top-level label; refused private-use suffixes; no whitespace, control characters or markup characters in the URL; the URL is also bracket-cleaned inside the prompt. REASON: a URL is attacker text that reaches both the network layer and the model. TRADEOFF: internationalized hosts must be given as punycode; unusual URLs with quotes, braces or pipes are refused. PROOF: `test_review_hardening.py`.
+
+## D17 Evidence must be distinct and normalization must be linear
+- DECISION: `min_sources` counts distinct canonical excerpts, not URLs; page normalization avoids backtracking regular expressions on markup. REASON: URLs are cheap to multiply, and markup is attacker controlled. PROOF: `test_identical_pages_*`, `test_hostile_markup_is_normalized_in_linear_time`.
+
+## D18 O(1) accounting cross-checked by a paginated scan
+- DECISION: `held_total` is a counter updated at every state change; `scan_held` independently recomputes it from task records in bounded pages. REASON: no view may loop over an attacker-growable list, and a counter alone proves nothing without an independent recomputation. PROOF: `check_invariants` after every step of every walk.
 
 ## D13 Adjudication timeout is a constructor argument
 - QUESTION: how can a reviewer see `force_inconclusive` without waiting 7 days? DECISION: the timeout is fixed at deployment (60 s to 30 d). TRADEOFF: a short timeout lets anyone force INCONCLUSIVE sooner if nobody calls `adjudicate`; use long values for real deployments and 600 s only for the review build. PROOF: `test_short_timeout_build_reaches_force_inconclusive_in_minutes`, `test_constructor_rejects_out_of_range_timeout`.
