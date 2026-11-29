@@ -1,3 +1,5 @@
+[NECESSITY_AND_TRUST.md](https://github.com/user-attachments/files/35565345/NECESSITY_AND_TRUST.md)
+
 # NECESSITY_AND_TRUST
 
 ## GenLayer Necessity Test
@@ -18,7 +20,7 @@ Conclusion: GenLayer is structurally necessary for the judgment, not for the mar
 | User -> contract call | untrusted | all inputs bounded; caller checked per function |
 | Creator criteria | untrusted but immutable | public before bidding; cannot be edited |
 | Agent deliverable text | untrusted data | stored cleaned; shown to the model only inside `<untrusted>` |
-| Web pages | untrusted evidence | become state only after validators agree on reachability and content overlap; stored as bounded text |
+| Web pages | untrusted evidence | become state only after every validator reproduces the same canonical slice exactly (first 1200 characters of the normalized visible text); stored as bounded text |
 | Leader output | untrusted | every validator recomputes or re-fetches |
 | Model output | untrusted | reduced to per-criterion true/false/null; verdict derived by code |
 | Consensus result | trusted for agreement only | not a claim of truth |
