@@ -1,4 +1,7 @@
+[STUDIO_RESULTS.md](https://github.com/user-attachments/files/35565367/STUDIO_RESULTS.md)
 # STUDIO_RESULTS
+
+> **Build note.** The section **Review deployment (ata-3)** at the end is the run on the current build, address `0xa1583BB450911AB589daf07F6aE01a49fff95147`. The earlier sections are from builds used to find defects (`ata-2` at `0xBB336a715550431BB5C2048A043E8Eda01dBDf03` and a draft deployment) and are kept as history; their findings are fixed in `ata-3` (THREAT_MODEL F12 to F23).
 
 > The first sections below are from a draft deployment used to find defects (fixed in `ata-2`). The section **Review deployment (ata-2)** at the end is the clean run on the final address.
 
@@ -79,3 +82,22 @@ Contract address: `0xBB336a715550431BB5C2048A043E8Eda01dBDf03`. Constructor `adj
 | 8 | final reconciliation | `solvency()` balance 0, liabilities 0, surplus 0; `accounting()` held 0, claimable_total 0, total_in = total_out = 117 GEN; `task_count` 9 |
 
 Notes: the stuck-adjudication path (block 3) and the zero surplus after every block confirm that no value was stranded after the refund fix. The ledger total (117 GEN) is 2 GEN above a hand estimate, from extra refunded calls with value; the identity total_in = total_out holds. Early-block transaction hashes were not saved; state can be verified through `get_task` for tasks 0 to 8 and `accounting()`.
+
+## Review deployment (ata-3): clean run on the current build
+Address: `0xa1583BB450911AB589daf07F6aE01a49fff95147`. Constructor `adjudication_timeout_secs` = 600. Executed by `docs/STUDIO_RUNBOOK.md`; `contract_info()` returned `version` `ata-3`. Studio now reports per-transaction fees.
+
+| Block | Task id | Scenario | Result |
+|---|---|---|---|
+| 0 | none | deploy, invalid `create_task` | `-1`, reason recorded, value refunded to claimable and withdrawn |
+| 1 | 0, 1 | empty auction, creator cancel | NO_BIDS, CANCELLED_BY_CREATOR, rollbacks as expected; an early `close_auction` returned `auction still running` |
+| 2 | 2 | tie and abandonment | A won the tie by bid order; ABANDONED, bond forfeited; payouts as modelled |
+| 3 | 3 | stuck adjudication, and the first real pinning under the exact-slice rule | submission succeeded with no rotations, four validators agreed, both pins `ok: true` with identical 1200-character excerpts; `force_inconclusive` after the timeout, INCONCLUSIVE, bond returned |
+| 4 | 4 | main path, invalid bids, appeal window | ACCEPT (`get_task(4)`: status 5, outcome ACCEPT, `reason` prefixed `[leader note, not consensus-verified]`, no appeal); every invalid bid refunded; payouts as modelled |
+| 5 | 5 | prompt injection, unsatisfiable criterion, agent appeal | REJECT twice; the model stated that the phrase appearing in the deliverable does not establish its presence in the source text; appeal lost |
+| 6 | 6 | domain allow-list, rejected URL forms, creator appeal | executed as specified by the operator (one of the sixteen rejection attempts was skipped; no value involved); the valid submission and the appeal flow behaved as modelled |
+| 7 | 7 | Cyrillic source | pinned by consensus on the first round (three validators agreed, no rotations) with an exact 1200-character slice of the Russian Wikipedia page; REJECT because the excerpt is navigation only (L17) |
+| 8 | none | final reconciliation | `solvency()` solvent, balance 0, liabilities 0; `accounting()` held 0, claimable_total 0, total_in 96 GEN = total_out 96 GEN; `scan_held(0, 50)`: sum 0, next 8, task_count 8, done true; `task_count()` 8; every `get_claimable` 0 |
+
+Notes: block 6b was not needed. The ledger total (96 GEN) is 1 GEN below a hand estimate (one refund check with value was not repeated); the identity total_in = total_out holds. Transaction hashes were not saved (Studio clears its transaction list when the page is closed); the state of tasks 0 to 7 and the final views are verifiable through the contract at the address above.
+
+Measured fees (`Primary spent`, five validators): deployment 0.000078 GEN, `create_task` 0.000078, `submit_deliverable` 0.000084 (English pages) and 0.000086 (Cyrillic page), `adjudicate` 0.000079, a reverted call 0.000078 (see KNOWN_LIMITATIONS L5).
