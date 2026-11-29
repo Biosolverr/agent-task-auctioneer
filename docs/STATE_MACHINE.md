@@ -1,3 +1,5 @@
+[STATE_MACHINE.md](https://github.com/user-attachments/files/35565356/STATE_MACHINE.md)
+
 # STATE_MACHINE
 
 Statuses: OPEN(0) ASSIGNED(1) SUBMITTED(2) ADJUDICATED(3) APPEALED(4) SETTLED(5, terminal) CANCELLED(6, terminal).
