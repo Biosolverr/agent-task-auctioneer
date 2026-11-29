@@ -38,7 +38,7 @@ def test_get_bid_lists_every_bid(env):
 
 def test_contract_info(env):
     i = env.c.contract_info()
-    assert i["version"] == "ata-2" and i["adjudication_timeout_secs"] == ADJ_TIMEOUT
+    assert i["version"] == "ata-3" and i["adjudication_timeout_secs"] == ADJ_TIMEOUT
     assert i["bond_bps"] == 1000 and i["max_bids"] == 16
 
 
