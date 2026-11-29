@@ -86,9 +86,22 @@ def llm(passes, reason="ok", **extra):
     return json.dumps(d)
 
 
+def scan_held_total(e):
+    """Independent recomputation of the held funds from the task records, page by page."""
+    total, start = 0, 0
+    while True:
+        page = e.c.scan_held(start, 50)
+        total += page["sum"]
+        if page["done"]:
+            return total
+        start = page["next"]
+
+
 def check_invariants(e):
     a = e.c.accounting()
     assert a["total_in"] - a["total_out"] == a["held_in_tasks"] + a["claimable_total"], a
+    # the O(1) counter must equal the independent per-task recomputation
+    assert scan_held_total(e) == a["held_in_tasks"], (scan_held_total(e), a)
     return a
 
 
@@ -117,3 +130,4 @@ def env_short():
     with e.vm.activate():
         e.c = deploy_contract(CONTRACT, e.vm, 600, sdk_version=SDK_VERSION)
         yield e
+
